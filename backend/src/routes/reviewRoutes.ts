@@ -1,5 +1,6 @@
 // Defines the API endpoints.
 import { Router } from "express";
+import { requireAuth } from "@clerk/express";
 import { 
     getReviews, 
     getReview,  
@@ -11,19 +12,13 @@ import { validateReview } from "../middleware/validateReview.js";
 
 const router = Router();
 
-// GET all reviews.
+// Public routes
 router.get("/reviews", getReviews);
-
-// GET one review.
 router.get("/reviews/:id", getReview);
 
-// POST a new review.
-router.post("/reviews", validateReview, addReview);
-
-// PUT an existing review.
-router.put("/reviews/:id", validateReview, updateReview);
-
-// DELETE a review.
-router.delete("/reviews/:id", deleteReview);
+// Protected routes
+router.post("/reviews", requireAuth(), validateReview, addReview);
+router.put("/reviews/:id", requireAuth(), validateReview, updateReview);
+router.delete("/reviews/:id", requireAuth(), deleteReview);
 
 export default router;
