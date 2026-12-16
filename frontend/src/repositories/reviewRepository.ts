@@ -34,11 +34,15 @@ export const reviewRepository = {
     },
 
     // Create a review.
-    async create(review: Omit<Review, "id">): Promise<Review> {
+    async create(
+        review: Omit<Review, "id" | "user">,
+        token: string
+    ): Promise<Review> {
         const response = await fetch(API_URL, {
             method: "POST",
             headers: {
-                "Content-Type": "application/json"
+                "Content-Type": "application/json",
+                "Authorization": `Bearer ${token}`
             },
             body: JSON.stringify(review)
         });
@@ -49,11 +53,16 @@ export const reviewRepository = {
     },
 
     // Update a review.
-    async update(id: number, updatedReview: Omit<Review, "id">): Promise<Review> {
+    async update(
+        id: number, 
+        updatedReview: Omit<Review, "id" | "user">,
+        token: string
+    ): Promise<Review> {
         const response = await fetch(`${API_URL}/${id}`, {
             method: "PUT",
             headers: {
-                "Content-Type": "application/json"
+                "Content-Type": "application/json",
+                "Authorization": `Bearer ${token}`
             },
             body: JSON.stringify(updatedReview)
         });
@@ -64,9 +73,12 @@ export const reviewRepository = {
     },
 
     // Delete a review..
-    async delete(id: number): Promise<void> {
+    async delete(id: number, token: string): Promise<void> {
         const response = await fetch(`${API_URL}/${id}`, {
-            method: "DELETE"
+            method: "DELETE",
+            headers: {
+                "Authorization": `Bearer ${token}`
+            }
         });
 
         await hanldeResponse(response);
