@@ -1,4 +1,3 @@
-
 import type { LibraryGame } from "../types/LibraryGame";
 
 // Backend API address from the Vite environment.
@@ -41,20 +40,30 @@ async function handleResponse<T>(
 }
 
 export const gameLibraryRepo = {
-  // GET: Retrieve games from PostgreSQL.
-  async getAll(): Promise<LibraryGame[]> {
-    const response = await fetch(LIBRARY_URL);
+
+  // Retrieve the logged-in user's library games.
+  async getAll(
+    token: string
+  ): Promise<LibraryGame[]> {
+    const response = await fetch(LIBRARY_URL, {
+      headers: {
+        "Authorization": `Bearer ${token}`,
+      },
+    });
+
     return handleResponse<LibraryGame[]>(response);
   },
 
-  // POST: Add a game through the backend API.
+  // Add a game to the user's library.
   async add(
-    game: Omit<LibraryGame, "id">
+    game: Omit<LibraryGame, "id">,
+    token: string
   ): Promise<LibraryGame> {
     const response = await fetch(LIBRARY_URL, {
       method: "POST",
       headers: {
         "Content-Type": "application/json",
+        "Authorization": `Bearer ${token}`,
       },
       body: JSON.stringify(game),
     });
@@ -62,15 +71,17 @@ export const gameLibraryRepo = {
     return handleResponse<LibraryGame>(response);
   },
 
-  // PATCH: Change a game's installation status.
+  // Update the user's game installation status.
   async updateStatus(
     id: number,
-    status: string
+    status: string,
+    token: string
   ): Promise<void> {
     const response = await fetch(`${LIBRARY_URL}/${id}`, {
       method: "PATCH",
       headers: {
         "Content-Type": "application/json",
+        "Authorization": `Bearer ${token}`,
       },
       body: JSON.stringify({ status }),
     });
@@ -78,10 +89,16 @@ export const gameLibraryRepo = {
     await handleResponse<unknown>(response);
   },
 
-  // DELETE: Remove a game from the library.
-  async delete(id: number): Promise<void> {
+  // Remove a game from the user's library.
+  async delete(
+    id: number,
+    token: string
+  ): Promise<void> {
     const response = await fetch(`${LIBRARY_URL}/${id}`, {
       method: "DELETE",
+      headers: {
+        "Authorization": `Bearer ${token}`,
+      },
     });
 
     await handleResponse<void>(response);

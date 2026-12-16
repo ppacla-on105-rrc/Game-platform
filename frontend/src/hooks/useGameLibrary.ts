@@ -1,5 +1,5 @@
-
 import { useEffect, useState } from "react";
+import { useAuth } from "@clerk/react";
 import { gameLibraryService } from "../services/gameLibraryService";
 import type { LibraryGame } from "../types/LibraryGame";
 
@@ -13,19 +13,31 @@ function getErrorMessage(error: unknown): string {
 }
 
 export function useGameLibrary() {
+  const { isLoaded, isSignedIn, getToken } = useAuth();
+
   const [games, setGames] = useState<LibraryGame[]>([]);
   const [message, setMessage] = useState("");
   const [error, setError] = useState("");
   const [isLoading, setIsLoading] = useState(true);
   const [isSaving, setIsSaving] = useState(false);
 
-  // Load saved games when the page opens.
+  // Load the logged-in user's saved games.
   useEffect(() => {
+    if (!isLoaded || !isSignedIn) {
+      return;
+    }
+
     let active = true;
 
     async function loadGames() {
       try {
-        const savedGames = await gameLibraryService.getGames();
+        const token = await getToken();
+
+        if (!token) {
+          throw new Error("Please sign in first.");
+        }
+
+        const savedGames = await gameLibraryService.getGames(token);
 
         if (active) {
           setGames(savedGames);
@@ -46,9 +58,9 @@ export function useGameLibrary() {
     return () => {
       active = false;
     };
-  }, []);
+  }, [isLoaded, isSignedIn, getToken]);
 
-  // Add a new game and update the displayed list.
+  // Add a game to the user's library.
   async function addGame(
     title: string,
     genre: string,
@@ -59,10 +71,17 @@ export function useGameLibrary() {
     setMessage("");
 
     try {
+      const token = await getToken();
+
+      if (!token) {
+        throw new Error("Please sign in first.");
+      }
+
       const newGame = await gameLibraryService.addGame(
         title,
         genre,
-        status
+        status,
+        token
       );
 
       setGames((current) => [...current, newGame]);
@@ -76,14 +95,20 @@ export function useGameLibrary() {
     }
   }
 
-  // Remove a game and update the displayed list.
+  // Remove a game from the user's library.
   async function removeGame(id: number): Promise<void> {
     setIsSaving(true);
     setError("");
     setMessage("");
 
     try {
-      await gameLibraryService.removeGame(id);
+      const token = await getToken();
+
+      if (!token) {
+        throw new Error("Please sign in first.");
+      }
+
+      await gameLibraryService.removeGame(id, token);
 
       setGames((current) =>
         current.filter((game) => game.id !== id)
@@ -107,7 +132,17 @@ export function useGameLibrary() {
     setMessage("");
 
     try {
-      await gameLibraryService.updateGameStatus(id, status);
+      const token = await getToken();
+
+      if (!token) {
+        throw new Error("Please sign in first.");
+      }
+
+      await gameLibraryService.updateGameStatus(
+        id,
+        status,
+        token
+      );
 
       setGames((current) =>
         current.map((game) =>
