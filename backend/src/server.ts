@@ -1,17 +1,16 @@
-
+import "dotenv/config";
 import express from "express";
 import cors from "cors";
+import { clerkMiddleware, getAuth } from "@clerk/express";
 import reviewRoutes from "./routes/reviewRoutes.js";
 import gameRoutes from "./routes/gameRoutes.js";
 import libraryRoutes from "./routes/libraryRoutes.js";
 
 const app = express();
-const port = Number(process.env.PORT ?? 3000);
+app.use(clerkMiddleware());
 
-// Allow requests from the React frontend
-const allowedOrigins = [
-  "http://localhost:5173",
-];
+const port = Number(process.env.PORT ?? 3000);
+const allowedOrigins = ["http://localhost:5173"];
 
 app.use(
   cors({
@@ -21,21 +20,26 @@ app.use(
   })
 );
 
-// Allow the backend to read JSON request bodies.
 app.use(express.json());
 
-// Health check.
 app.get("/health", (_req, res) => {
   res.json({
     message: "Game platform backend is running",
   });
 });
 
-// Register Review routes.
+app.get("/api/auth-check", (req, res) => {
+  const { userId } = getAuth(req);
+
+  if (!userId) {
+    return res.status(401).json({ message: "Sign in required" });
+  }
+
+  return res.json({ message: "Signed in" });
+});
+
 app.use("/api", reviewRoutes);
-
 app.use("/api/games", gameRoutes);
-
 app.use("/api/library", libraryRoutes);
 
 app.listen(port, () => {
