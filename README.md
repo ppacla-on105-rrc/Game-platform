@@ -130,6 +130,14 @@
  - Connected the React front-end to the back-end API for Create, Read, Update, and Delete operations.
  - Tested API functionality, database persistence, and front-end integration. 
  ### Abhinaya Machiraju
+ - Configured CORS to allow communication between the frontend and backend.
+ - Converted the Game Library into a full-stack feature using Express, TypeScript, Prisma, and PostgreSQL.
+ - Created the LibraryEntry database model and its relationship with the Game model.
+ - Created a Prisma migration for the Game Library table.
+ - Implemented API endpoints to retrieve, add, update, and remove library games.
+ - Added backend validation for game details, IDs, and installation status.
+ - Connected the frontend Game Library repository to the backend API.
+ - Maintained the existing Hook-Service-Repository architecture and added database persistence.
 
  ## Sprint 5 Contributions
  ### Philip Pacla-On
@@ -146,6 +154,16 @@
  - Updated Game Reviews to support authenticated users and guests.
  - Updated README with local setup instructions and created GitHub requirement checklists.
  ### Abhinaya Machiraju
+ - Integrated Clerk authentication into the Game Library feature.
+ - Updated the Prisma schema to associate library entries with individual users.
+ - Created and applied a migration for user-specific library entries.
+ - Updated the backend service to retrieve only the signed-in user's library and prevent duplicate entries for that user.
+ - Protected Game Library API endpoints using Clerk middleware.
+ - Added ownership checks to prevent users from updating or deleting another user's library entries.
+ - Updated the frontend hook, service, and repository to pass Clerk session tokens.
+ - Added sign-in and registration prompts for guests and separate library state for each user.
+ - Tested Game Library functionality and authentication locally, including access without signing in and ownership checks using two accounts.
+ - Verified that frontend and backend builds and ESLint checks passed.
 
 ## Sprint 5 - Local Setup Instructions
 
@@ -199,6 +217,7 @@ Create a `.env` file inside the `frontend` folder:
 
 ```env
 VITE_CLERK_PUBLISHABLE_KEY=your_clerk_publishable_key
+VITE_API_BASE_URL=http://localhost:3000
 ```
 
 Use the same Clerk Publishable Key in both applications.
@@ -214,6 +233,8 @@ docker compose up -d
 ```
 
 This starts the PostgreSQL 17 database container.
+
+If port 5432 is already being used by a local PostgreSQL installation, change the port mapping in your local `docker-compose.yml` to `"5433:5432"` and update `DATABASE_URL` in `backend/.env` to use port 5433. Recreate the container with `docker compose up -d --force-recreate`. Keep this machine-specific change local and do not remove the database volume.
 
 To check whether the container is running:
 
@@ -232,10 +253,11 @@ cd backend
 Apply the existing database migrations:
 
 ```bash
-npx prisma migrate dev
+npx prisma migrate deploy
+npx prisma generate
 ```
 
-This creates the required database tables and generates the Prisma Client.
+These commands apply the existing migrations to the database and generate the Prisma Client.
 
 Return to the project root when finished:
 
