@@ -1,5 +1,4 @@
 // Contains validation and business logic. 
-import { Review } from "@prisma/client";
 import { reviewRepository } from "../repositories/reviewRepository.js";
 
 export type ReviewDraft = {
@@ -49,23 +48,26 @@ export const reviewService = {
     },
 
     // Create a review.
-    async addReview(draft: ReviewDraft) {
+    async addReview(draft: ReviewDraft, clerkId: string) {
         const error = this.validateReview(draft);
 
         if (error) {
             throw new Error(error);
         }
 
+        const user = await reviewRepository.findOrCreateUser(clerkId);
+
         return reviewRepository.create({
             game: draft.game.trim(),
             username: draft.username.trim(),
             rating: draft.rating,
-            comment: draft.comment.trim()
+            comment: draft.comment.trim(),
+            userId: user.id
         });
     },
 
     // Update a review.
-    async updateReview(id: number, draft: ReviewDraft) {
+    async updateReview(id: number, draft: ReviewDraft, clerkId: string) {
         const error = this.validateReview(draft);
 
         if (error) {
@@ -77,6 +79,10 @@ export const reviewService = {
         if (!existingReview) {
             throw new Error("Review not found.");
         }
+
+        if (existingReview.user?.clerkId !== clerkId) {
+            throw new Error("You can only modify your own reviews.");
+        } 
 
         return reviewRepository.update(id, {
             game: draft.game.trim(),
@@ -87,11 +93,15 @@ export const reviewService = {
     },
 
     // Delete  a review.
-    async removeReview(id: number) {
+    async removeReview(id: number, clerkId: string) {
         const existingReview = await reviewRepository.getById(id);
 
         if (!existingReview) {
             throw new Error("Review not found.");
+        }
+
+        if (existingReview.user?.clerkId !== clerkId) {
+            throw new Error("You can only modify your own reviews.");
         }
 
         await reviewRepository.delete(id);

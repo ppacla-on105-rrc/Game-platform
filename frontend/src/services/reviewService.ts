@@ -6,7 +6,7 @@ import { reviewRepository } from "../repositories/reviewRepository";
  * Contains all properties of Review object except for id.
  * We omit ID because the user doesn't need to provide an ID when creating a new review.
  */
-export type ReviewDraft = Omit<Review, "id">;
+export type ReviewDraft = Omit<Review, "id" | "user">;
 
 export const reviewService = {
     // Validate the information entered for a review.
@@ -43,7 +43,7 @@ export const reviewService = {
     },
 
     // Add a review.
-    async addReview(draft: ReviewDraft): Promise<Review> {
+    async addReview(draft: ReviewDraft, token: string): Promise<Review> {
         // Using this. here because validateReview is not a separate function, but instead a method of the same object.
         const error = this.validateReview(draft);
 
@@ -56,11 +56,15 @@ export const reviewService = {
             username: draft.username.trim(),
             rating: draft.rating,
             comment: draft.comment.trim()
-        });
+        }, token);
     },
 
     // Update an existing review.
-    async updateReview(id: number, draft: ReviewDraft): Promise<Review> {
+    async updateReview(
+        id: number, 
+        draft: ReviewDraft,
+        token: string
+    ): Promise<Review> {
         const error = this.validateReview(draft);
 
         if (error) {
@@ -72,11 +76,11 @@ export const reviewService = {
             username: draft.username.trim(),
             rating: draft.rating,
             comment: draft.comment.trim()
-        });
+        }, token);
     },
 
     // Delete a review.
-    async removeReview(id: number): Promise<void> {
-        await reviewRepository.delete(id);
+    async removeReview(id: number, token: string): Promise<void> {
+        await reviewRepository.delete(id, token);
     }
 };

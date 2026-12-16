@@ -1,4 +1,5 @@
 // The page that displays the review form and review list. It uses the useGameReviews custom hook.
+import { useAuth } from "@clerk/react";
 import { GameReview } from "../components/game-review/GameReview";
 import { AddReviewForm } from "../components/game-review/AddReviewForm";
 import { useGameReviews } from "../hooks/useGameReviews";
@@ -11,6 +12,8 @@ import { useGameReviews } from "../hooks/useGameReviews";
  */
 
 export function GameReviews() {
+    const { isSignedIn, userId } = useAuth();
+
     const { 
         reviews, 
         loading, 
@@ -23,8 +26,13 @@ export function GameReviews() {
     return (
         <section className="game-reviews">
             <h2>Game Reviews</h2>
-            
-            <AddReviewForm onAddReview={addReview} />
+
+            {isSignedIn ? (
+                <AddReviewForm onAddReview={addReview} />
+            ) : (
+                <p>Sign in to add a review.</p>
+            )}
+
             {loading ? (
                 <p>Loading reviews...</p>
             ) : error ? (
@@ -36,6 +44,7 @@ export function GameReviews() {
                     <GameReview 
                         key={review.id} 
                         review={review} 
+                        canManage={review.user?.clerkId === userId}
                         onRemove={removeReview}
                         onUpdate={updateReview}
                     />

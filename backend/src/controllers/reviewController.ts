@@ -1,5 +1,6 @@
 // Handles incoming HTTP requests and responses.
 import type { Request, Response } from "express";
+import { getAuth } from "@clerk/express";
 import { reviewService } from "../services/reviewService.js";
 
 // GET /api/reviews.
@@ -29,7 +30,7 @@ export const getReview = async (req: Request, res: Response) => {
 
         if (!review) {
             return res.status(404).json({
-                messsage: "Review not found."
+                message: "Review not found."
             });
         }
 
@@ -44,12 +45,22 @@ export const getReview = async (req: Request, res: Response) => {
 // POST /api/reviews.
 export const addReview = async (req: Request, res: Response) => {
     try {
-        const review = await reviewService.addReview(req.body);
+        const { userId } = getAuth(req);
+
+        if (!userId) {
+            return res.status(401).json({
+                message: "Sign in required."
+            });
+        }
+
+        const review = await reviewService.addReview(req.body, userId);
         return res.status(201).json(review);
     } catch (error) {
         const message = error instanceof Error
-        ? error.message
-        : "Failed to create review.";
+            ? error.message
+            : "Failed to create review.";
+
+        return res.status(400).json({ message });
     }
 };
 
@@ -64,14 +75,24 @@ export const updateReview = async (req: Request, res: Response) => {
             });
         }
 
-        const review = await reviewService.updateReview(id, req.body);
+        const { userId } = getAuth(req);
+
+        if (!userId) {
+            return res.status(401).json({
+                message: "Sign in required."
+            });
+        }
+
+        const review = await reviewService.updateReview(id, req.body, userId);
         return res.json(review);
     } catch (error) {
         const message = error instanceof Error
         ? error.message
         : "Failed to update review.";
         
-        const status = message === "Review not found." ? 404 : 400;
+        const status = message === "Review not found." ? 404 
+            : message === "You can only modify your own reviews." ? 403
+            : 400;
 
         return res.status(status).json({ message });
     }
@@ -88,15 +109,24 @@ export const deleteReview = async (req: Request, res: Response) => {
             });
         }
 
-        await reviewService.removeReview(id);
+        const { userId } = getAuth(req);
 
+        if (!userId) {
+            return res.status(401).json({
+                message: "Sign in required."
+            });
+        }
+
+        await reviewService.removeReview(id, userId);
         return res.status(204).send();
     } catch (error) {
         const message = error instanceof Error
         ? error.message
         : "Failed to delete review.";
 
-        const status = message === "Review not found." ? 404: 400;
+        const status = message === "Review not found." ? 404
+            : message === "You can only modify your own reviews." ? 403
+            : 400;
 
         return res.status(status).json({ message });
     }
