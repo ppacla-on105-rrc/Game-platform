@@ -1,9 +1,12 @@
 // This hook manages the review state and handles asynchronous operations.
 import { useEffect, useState } from "react";
+import { useAuth } from "@clerk/react";
 import type { Review } from "../types/Review";
 import { reviewService, type ReviewDraft } from "../services/reviewService";
 
 export function useGameReviews() {
+    const { getToken } = useAuth();
+
     const [reviews, setReviews] = useState<Review[]>([]);
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState("");
@@ -30,7 +33,13 @@ export function useGameReviews() {
 
     // Add a review.
     async function addReview(draft: ReviewDraft) {
-        await reviewService.addReview(draft);
+        const token = await getToken();
+
+        if (!token) {
+            throw new Error("Sign in required.");
+        }
+        
+        await reviewService.addReview(draft, token);
 
         const data = await reviewService.getReviews();
         setReviews(data);
@@ -38,7 +47,13 @@ export function useGameReviews() {
 
     // Update a review.
     async function updateReview(id: number, draft: ReviewDraft) {
-        const updateReview = await reviewService.updateReview(id, draft);
+        const token = await getToken();
+        
+        if (!token) {
+            throw new Error("Sign in required.");
+        }
+
+        const updateReview = await reviewService.updateReview(id, draft, token);
 
         const data = await reviewService.getReviews();
         setReviews(data);
@@ -48,7 +63,13 @@ export function useGameReviews() {
 
     // Delete a review.
     async function removeReview(id: number) {
-        await reviewService.removeReview(id);
+        const token = await getToken();
+        
+        if (!token) {
+            throw new Error("Sign in required.");
+        }
+
+        await reviewService.removeReview(id, token);
 
         const data = await reviewService.getReviews();
         setReviews(data);
