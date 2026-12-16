@@ -14,14 +14,26 @@ datasource db {
   url      = env("DATABASE_URL")
 }
 
+// Stores application users authenticated through Clerk.
+model User {
+  id        Int      @id @default(autoincrement())
+  clerkId   String   @unique
+  createdAt DateTime @default(now())
+
+  reviews Review[]
+}
+
 // Stores game reviews.
-// This model is managed by Ivan.
 model Review {
   id       Int    @id @default(autoincrement())
   game     String
   username String
   rating   Int
   comment  String
+
+  // Optional initially to preserve existing reviews.
+  userId Int?
+  user   User? @relation(fields: [userId], references: [id], onDelete: SetNull)
 }
 
 // Stores game information.
