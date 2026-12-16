@@ -134,6 +134,12 @@
  ## Sprint 5 Contributions
  ### Philip Pacla-On
  ### Ivan Henrich Banal
+ - Integrated Clerk authentication into the frontend and backend.
+ - Implemented login, registration, and logout functionality.
+ - Added user associated reviews using Prisma and PostgreSQL.
+ - Protected revied CRUD operations and implemented ownership checks.
+ - Updated Game Reviews to support authenticated users and guests.
+ - Updated README with local setup instructions and created GitHub requirement checklists.
  ### Abhinaya Machiraju
 
 ## Sprint 5 - Local Setup Instructions
