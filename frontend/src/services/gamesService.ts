@@ -6,10 +6,15 @@ export const gamesService = {
     return gamesRepository.getAll();
   },
 
+  getMyGames(token: string): Promise<Game[]> {
+    return gamesRepository.getMine(token);
+  },
+
   async createGame(
     title: string,
     genre: string,
     description: string,
+    token: string,
   ): Promise<Game> {
     const game = {
       title: title.trim(),
@@ -21,10 +26,10 @@ export const gamesService = {
       throw new Error("Please complete all fields.");
     }
 
-    return gamesRepository.create(game);
+    return gamesRepository.create(game, token);
   },
 
-  removeGame(id: number): Promise<void> {
-    return gamesRepository.delete(id);
+  removeGame(id: number, token: string): Promise<void> {
+    return gamesRepository.delete(id, token);
   },
 };
