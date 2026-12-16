@@ -5,6 +5,7 @@ import { reviewService, type ReviewDraft } from "../../services/reviewService";
 
 interface GameReviewProps {
     review: Review;
+    canManage: boolean;
     onRemove: (id: number) => Promise<void>;
     onUpdate: (id: number, draft: ReviewDraft) => Promise<Review>;
 }
@@ -17,7 +18,7 @@ interface GameReviewProps {
  */
 
 // Will display one review. 
-export function GameReview({ review, onRemove, onUpdate }: GameReviewProps) {
+export function GameReview({ review, canManage, onRemove, onUpdate }: GameReviewProps) {
     const [isEditing, setIsEditing] = useState(false);
     const [game, setGame] = useState(review.game);
     const [username, setUsername] = useState(review.username);
@@ -127,14 +128,17 @@ export function GameReview({ review, onRemove, onUpdate }: GameReviewProps) {
                     <p>Rating: {review.rating}/5</p>
 
                     <p>{review.comment}</p>
+                    {canManage && (
+                        <>
+                        <button onClick={() => setIsEditing(true)}>
+                            Edit
+                        </button>
 
-                    <button onClick={() => setIsEditing(true)}>
-                        Edit
-                    </button>
-
-                    <button onClick={() => onRemove(review.id)}>
-                        Remove
-                    </button>
+                        <button onClick={() => onRemove(review.id)}>
+                            Remove
+                        </button>
+                        </>
+                    )}
                 </>
             )}
         </article>
