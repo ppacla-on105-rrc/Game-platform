@@ -1,12 +1,25 @@
-
 import { prisma } from "../lib/prisma.js";
 import type { LibraryGameInput } from "../validation/libraryValidation.js";
 
+// Find an existing user or create a new user using their Clerk ID.
+async function findOrCreateUser(clerkId: string) {
+  return prisma.user.upsert({
+    where: { clerkId },
+    update: {},
+    create: { clerkId },
+  });
+}
+
 export const libraryService = {
 
-  // Retrieve all games in the library
-  async getGames() {
+  // Retrieve games belonging to the logged-in user.
+  async getGames(clerkId: string) {
+    const user = await findOrCreateUser(clerkId);
+
     const entries = await prisma.libraryEntry.findMany({
+      where: {
+        userId: user.id,
+      },
       include: {
         game: true,
       },
@@ -20,8 +33,10 @@ export const libraryService = {
     }));
   },
 
-  // Add a game to the library
-  async addGame(data: LibraryGameInput) {
+  // Add a game to the logged-in user's library.
+  async addGame(data: LibraryGameInput, clerkId: string) {
+    const user = await findOrCreateUser(clerkId);
+
     let game = await prisma.game.findFirst({
       where: {
         title: data.title.trim(),
@@ -34,13 +49,16 @@ export const libraryService = {
           title: data.title.trim(),
           genre: data.genre.trim(),
           description: "Added from Game Library",
+          userId: user.id,
         },
       });
     }
 
-    const existing = await prisma.libraryEntry.findUnique({
+    // Check whether the user already has this game.
+    const existing = await prisma.libraryEntry.findFirst({
       where: {
         gameId: game.id,
+        userId: user.id,
       },
     });
 
@@ -51,6 +69,7 @@ export const libraryService = {
     const entry = await prisma.libraryEntry.create({
       data: {
         gameId: game.id,
+        userId: user.id,
         status: data.status,
       },
     });
@@ -63,36 +82,47 @@ export const libraryService = {
     };
   },
 
-  // Update the installation status
-  async updateGameStatus(id: number, status: string) {
-    const existing = await prisma.libraryEntry.findUnique({
-      where: { id },
+  // Update the installation status of the user's own game.
+  async updateGameStatus(
+    id: number,
+    status: string,
+    clerkId: string
+  ) {
+    const user = await findOrCreateUser(clerkId);
+
+    const result = await prisma.libraryEntry.updateMany({
+      where: {
+        id,
+        userId: user.id,
+      },
+      data: {
+        status,
+      },
     });
 
-    if (!existing) {
+    if (result.count === 0) {
       return null;
     }
 
-    return prisma.libraryEntry.update({
-      where: { id },
-      data: { status },
+    return prisma.libraryEntry.findFirst({
+      where: {
+        id,
+        userId: user.id,
+      },
     });
   },
 
-  // Remove a game from the library
-  async removeGame(id: number) {
-    const existing = await prisma.libraryEntry.findUnique({
-      where: { id },
+  // Remove a game from the user's own library.
+  async removeGame(id: number, clerkId: string) {
+    const user = await findOrCreateUser(clerkId);
+
+    const result = await prisma.libraryEntry.deleteMany({
+      where: {
+        id,
+        userId: user.id,
+      },
     });
 
-    if (!existing) {
-      return false;
-    }
-
-    await prisma.libraryEntry.delete({
-      where: { id },
-    });
-
-    return true;
+    return result.count > 0;
   },
 };

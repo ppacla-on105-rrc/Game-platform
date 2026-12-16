@@ -1,5 +1,5 @@
-
 import { Router } from "express";
+import { requireAuth } from "@clerk/express";
 
 import {
   getLibrary,
@@ -20,27 +20,30 @@ import {
 
 const router = Router();
 
-// Retrieve all library games
-router.get("/", getLibrary);
+// Retrieve the logged-in user's library games.
+router.get("/", requireAuth(), getLibrary);
 
-// Add a new game
+// Add a game to the user's library.
 router.post(
   "/",
+  requireAuth(),
   validateRequest(validateLibraryGame),
   addLibraryGame
 );
 
-// Update game installation status
+// Update the user's game installation status.
 router.patch(
   "/:id",
+  requireAuth(),
   validateId,
   validateRequest(validateLibraryStatus),
   updateLibraryGame
 );
 
-// Remove a game
+// Remove a game from the user's library.
 router.delete(
   "/:id",
+  requireAuth(),
   validateId,
   deleteLibraryGame
 );
