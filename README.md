@@ -131,42 +131,149 @@
  - Tested API functionality, database persistence, and front-end integration. 
  ### Abhinaya Machiraju
 
-## Sprint 4 - How to Run the Project
+ ## Sprint 5 Contributions
+ ### Philip Pacla-On
+ ### Ivan Henrich Banal
+ ### Abhinaya Machiraju
 
-I separated the project into two folders:
-- `frontend` has our React and TypeScript code.
-- `backend` has our Express and TypeScript code.
+## Sprint 5 - Local Setup Instructions
 
-Both are managed using npm workspaces. Run these commands from the main project folder.
+### Requirements 
 
-### Install dependencies
+Before running the project install:
+
+- Node.js and npm
+- Docker Desktop
+- Git
+
+### Project Structure
+
+The project is organized into two applications:
+
+- `frontend` contains the React and TypeScript application.
+- `backend` contains the Express and TypeScript API.
+- PostgreSQL runs in Docker using Docker Compose.
+- Prisma manages the database schema and migrations.
+
+Both application are managed using npm workspaces. Run the root npm commands from the main project folder.
+
+### Install Dependencies
+
+From the project root, install the dependencies:
 
 ```bash
 npm install
 ```
 
-### Run the frontend
+### Configure Environment Variables
 
-```bash
-npm run dev:frontend
+The frontend and backend each require their own environment file.
+
+**Backend: `backend/.env`**
+
+Create a `.env` file inside the `backend` folder:
+
+```env
+DATABASE_URL="postgresql://gameuser:gamepassword@localhost:5432/gameplatform?schema=public"
+CLERK_PUBLISHABLE_KEY=your_clerk_publishable_key
+CLERK_SECRET_KEY=your_clerk_secret_key
+```
+- `DATABASE_URL` connects Prisma to the local PostgreSQL database.
+- `CLERK_PUBLISHABLE_KEY` identifies the Clerk application.
+- `CLERK_SECRET_KEY` allows the backend to use Clerk authentication/
+
+**Frontend: `frontend/.env`**
+
+Create a `.env` file inside the `frontend` folder:
+
+```env
+VITE_CLERK_PUBLISHABLE_KEY=your_clerk_publishable_key
 ```
 
-Open the link shown in the terminal, usually http://localhost:5173.
+Use the same Clerk Publishable Key in both applications.
 
-### Run the backend
+Never commit your `.env` files or expose your Clerk Secret Key.
 
-Open another terminal and run:
+### Start the PostgreSQL Database
+
+From the project root, run:
+
+```bash
+docker compose up -d
+```
+
+This starts the PostgreSQL 17 database container.
+
+To check whether the container is running:
+
+```bash
+docker compose ps
+```
+
+### Run Prisma Migrations
+
+Open a terminal and navigate to the backend folder:
+
+```bash
+cd backend
+```
+
+Apply the existing database migrations:
+
+```bash
+npx prisma migrate dev
+```
+
+This creates the required database tables and generates the Prisma Client.
+
+Return to the project root when finished:
+
+```bash
+cd ..
+```
+
+### Run the Backend
+
+From the project root, run:
 
 ```bash
 npm run dev:backend
 ```
 
-Go to http://localhost:3000/health to check if the backend is working.
+The backend runs at:
 
-### Build both apps
+```text
+http://localhost:3000
+```
+
+To check whether the backend is running, open:
+
+```text
+http://localhost:3000/health
+```
+
+### Run the Frontend
+
+Open another terminal at the project root and run:
+
+```bash
+npm run dev:frontend
+```
+
+The frontend is usually available at:
+
+```text
+http://localhost:5173
+```
+
+To build both applications, run from the project root:
 
 ```bash
 npm run build
 ```
 
-Right now the backend only has a health check. We still need to add the database connection and routes for our features.
+To run the frontend lint checks:
+
+```bash
+npm run lint
+```
