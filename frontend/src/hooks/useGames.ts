@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { useAuth } from "@clerk/react";
 import type { Game } from "../types/Game";
 import { gamesService } from "../services/gamesService";
 
@@ -7,7 +8,12 @@ function errorMessage(error: unknown, fallback: string): string {
 }
 
 export function useGames() {
+  const { getToken, isSignedIn, sessionId } = useAuth();
   const [games, setGames] = useState<Game[]>([]);
+  const [mine, setMine] = useState<{
+    sessionId: string;
+    games: Game[];
+  } | null>(null);
   const [error, setError] = useState("");
 
   useEffect(() => {
@@ -26,6 +32,33 @@ export function useGames() {
     };
   }, []);
 
+  useEffect(() => {
+    if (!isSignedIn || !sessionId) return;
+
+    const currentSessionId = sessionId;
+    let active = true;
+
+    async function loadMyGames() {
+      try {
+        const token = await getToken();
+        if (!token) return;
+
+        const loadedGames = await gamesService.getMyGames(token);
+        if (active) {
+          setMine({ sessionId: currentSessionId, games: loadedGames });
+        }
+      } catch (error) {
+        if (active) setError(errorMessage(error, "Unable to load My Games."));
+      }
+    }
+
+    void loadMyGames();
+
+    return () => {
+      active = false;
+    };
+  }, [getToken, isSignedIn, sessionId]);
+
   async function addGame(
     title: string,
     genre: string,
@@ -34,8 +67,18 @@ export function useGames() {
     setError("");
 
     try {
-      const game = await gamesService.createGame(title, genre, description);
-      setGames((current) => [...current, game]);
+      const token = await getToken();
+      if (!isSignedIn || !sessionId || !token) {
+        throw new Error("Sign in to add a game.");
+      }
+
+      const game = await gamesService.createGame(title, genre, description, token);
+      setGames((current) => [...current.filter((item) => item.id !== game.id), game]);
+
+      setMine((current) => current?.sessionId === sessionId
+        ? { ...current, games: [...current.games.filter((item) => item.id !== game.id), game] }
+        : { sessionId, games: [game] });
+
       return true;
     } catch (error) {
       setError(errorMessage(error, "Unable to add the game."));
@@ -47,12 +90,24 @@ export function useGames() {
     setError("");
 
     try {
-      await gamesService.removeGame(id);
+      const token = await getToken();
+      if (!isSignedIn || !token) {
+        throw new Error("Sign in to remove a game.");
+      }
+
+      await gamesService.removeGame(id, token);
       setGames((current) => current.filter((game) => game.id !== id));
+      setMine((current) => current && current.sessionId === sessionId
+        ? { ...current, games: current.games.filter((game) => game.id !== id) }
+        : current);
     } catch (error) {
       setError(errorMessage(error, "Unable to remove the game."));
     }
   }
 
-  return { games, error, addGame, removeGame };
+  const myGames = isSignedIn && mine && mine.sessionId === sessionId
+    ? mine.games
+    : [];
+
+  return { games, myGames, isSignedIn, error, addGame, removeGame };
 }

@@ -4,7 +4,6 @@
 // Looking for ways to speed up your queries, or scale easily with your serverless or edge functions?
 // Try Prisma Accelerate: https://pris.ly/cli/accelerate-init
 
-
 generator client {
   provider = "prisma-client-js"
 }
@@ -21,6 +20,7 @@ model User {
   createdAt DateTime @default(now())
 
   reviews Review[]
+  games   Game[]
 }
 
 // Stores game reviews.
@@ -44,6 +44,10 @@ model Game {
   genre       String
   description String
 
+  // Optional so existing games can stay in the public list.
+  userId Int?
+  user   User? @relation(fields: [userId], references: [id], onDelete: SetNull)
+
   // Relationship to the Game Library
   libraryEntry LibraryEntry?
 }
@@ -51,9 +55,9 @@ model Game {
 // Stores games added to the Game Library.
 // This model is managed by Abhinaya.
 model LibraryEntry {
-  id      Int    @id @default(autoincrement())
-  gameId  Int    @unique
-  status  String @default("Not Installed")
+  id     Int    @id @default(autoincrement())
+  gameId Int    @unique
+  status String @default("Not Installed")
 
   // Foreign key relationship to Game
   game Game @relation(fields: [gameId], references: [id])

@@ -133,6 +133,11 @@
 
  ## Sprint 5 Contributions
  ### Philip Pacla-On
+ - Integrated Clerk authentication into the Games feature while keeping the public games list available to guests.
+ - Added game ownership with Prisma and PostgreSQL. Existing games remain visible in All Games without needing an owner.
+ - Added a My Games view that shows only the games created by the signed-in user.
+ - Added backend ownership checks so only a game's owner can update or delete it.
+ - Tested locally as the owner, as a guest, and with a second account. Verified that the game persisted after refresh and that the second account did not see it in My Games or get a Remove button for it.
  ### Ivan Henrich Banal
  - Integrated Clerk authentication into the frontend and backend.
  - Implemented login, registration, and logout functionality.

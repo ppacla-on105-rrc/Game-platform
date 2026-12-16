@@ -1,12 +1,26 @@
 import { Router, type ErrorRequestHandler } from "express";
 import { Prisma } from "@prisma/client";
+import { getAuth } from "@clerk/express";
 import { validateGame, validateGameId } from "../middleware/validateGame.js";
 import * as games from "../repositories/gameRepository.js";
 
 const router = Router();
 
+// Guests can browse all games
 router.get("/", async (_req, res) => {
   res.json(await games.getAllGames());
+});
+
+// Signed-in users can see the games they added
+router.get("/mine", async (req, res) => {
+  const { userId } = getAuth(req);
+
+  if (!userId) {
+    res.status(401).json({ message: "Sign in required." });
+    return;
+  }
+
+  res.json(await games.getGamesByOwner(userId));
 });
 
 router.get("/:id", validateGameId, async (req, res) => {
@@ -21,17 +35,38 @@ router.get("/:id", validateGameId, async (req, res) => {
 });
 
 router.post("/", validateGame, async (req, res) => {
-  const game = await games.createGame(req.body);
+  const { userId } = getAuth(req);
+
+  if (!userId) {
+    res.status(401).json({ message: "Sign in required." });
+    return;
+  }
+
+  const game = await games.createGame(req.body, userId);
   res.status(201).json(game);
 });
 
 router.put("/:id", validateGameId, validateGame, async (req, res) => {
-  const game = await games.updateGame(Number(req.params.id), req.body);
+  const { userId } = getAuth(req);
+
+  if (!userId) {
+    res.status(401).json({ message: "Sign in required." });
+    return;
+  }
+
+  const game = await games.updateGame(Number(req.params.id), req.body, userId);
   res.json(game);
 });
 
 router.delete("/:id", validateGameId, async (req, res) => {
-  await games.deleteGame(Number(req.params.id));
+  const { userId } = getAuth(req);
+
+  if (!userId) {
+    res.status(401).json({ message: "Sign in required." });
+    return;
+  }
+
+  await games.deleteGame(Number(req.params.id), userId);
   res.status(204).end();
 });
 
