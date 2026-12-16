@@ -1,13 +1,10 @@
-
+import { useAuth, SignInButton, SignUpButton } from "@clerk/react";
 import GameLibrary from "../components/game-library/GameLibrary";
 import GameLibraryForm from "../components/game-library/GameLibraryForm";
 import { useGameLibrary } from "../hooks/useGameLibrary";
 
-/**
- * Displays the Game Library page.
- * Uses one hook to manage the form and the game list.
- */
-function GameLibraryPage() {
+// Display the logged-in user's personal game library.
+function PersonalGameLibrary() {
   const {
     games,
     message,
@@ -20,7 +17,7 @@ function GameLibraryPage() {
   } = useGameLibrary();
 
   return (
-    <main>
+    <section>
       <h1>Game Library</h1>
 
       {message && <p role="status">{message}</p>}
@@ -29,7 +26,7 @@ function GameLibraryPage() {
 
       <GameLibraryForm
         onAddGame={addGame}
-        isSaving={isSaving}
+        isSaving={isSaving || isLoading}
       />
 
       <GameLibrary
@@ -39,8 +36,35 @@ function GameLibraryPage() {
         onRemoveGame={removeGame}
         onUpdateStatus={updateGameStatus}
       />
-    </main>
+    </section>
   );
+}
+
+// Display the appropriate page based on authentication.
+function GameLibraryPage() {
+  const { isLoaded, isSignedIn, userId } = useAuth();
+
+  if (!isLoaded) {
+    return <p>Loading...</p>;
+  }
+
+  if (!isSignedIn) {
+    return (
+      <section>
+        <h1>Game Library</h1>
+
+        <p>
+          Please sign in or create an account to manage
+          your personal game library.
+        </p>
+
+        <SignInButton />
+        <SignUpButton />
+      </section>
+    );
+  }
+
+  return <PersonalGameLibrary key={userId} />;
 }
 
 export default GameLibraryPage;
